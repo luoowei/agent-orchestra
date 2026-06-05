@@ -66,11 +66,45 @@ export class OrchestrationEngine {
     return false;
   }
 
-  executeWorkflow(id, input) {
+  /**
+   * Execute a workflow by topologically sorting nodes and calling an
+   * async executor callback for each node in dependency order.
+   *
+   * @param {string} id - workflow id
+   * @param {*} input - initial input to pass to the first node
+   * @param {function} executor - async (node, input, ctx) => output
+   *   Called for each node with its definition, the passed input, and a context
+   *   object { results: Map<nodeId, output>, previousOutput }. Must return the
+   *   output that will be fed to downstream nodes.
+   * @returns {Promise<{workflowId, results: Map, steps}>}
+   */
+  async executeWorkflow(id, input, executor) {
     const wf = this.workflows.get(id);
     if (!wf) throw new Error(`Unknown workflow: ${id}`);
-    const steps = this.topologicalSort(wf.nodes, wf.edges);
-    return { workflowId: id, steps, input };
+
+    const sorted = this.topologicalSort(wf.nodes, wf.edges);
+    const results = new Map();
+    let previousOutput = input;
+
+    for (const nodeId of sorted) {
+      const node = wf.nodes.find(n => n.id === nodeId);
+      const agent = this.agents.get(node.agent);
+      if (!agent) throw new Error(`Agent "${node.agent}" not registered for node "${nodeId}"`);
+
+      try {
+        const output = await executor(
+          { id: nodeId, agent: agent.name, config: node.config },
+          previousOutput,
+          { results: new Map(results), workflowId: id }
+        );
+        results.set(nodeId, output);
+        previousOutput = output;
+      } catch (err) {
+        throw new Error(`Execution failed at node "${nodeId}" (agent "${agent.name}"): ${err.message}`);
+      }
+    }
+
+    return { workflowId: id, results, steps: sorted };
   }
 
   topologicalSort(nodes, edges) {
