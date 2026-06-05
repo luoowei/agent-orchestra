@@ -38,13 +38,16 @@ describe("OrchestrationEngine", () => {
     }));
   });
 
-  it("produces topological sort", () => {
+  it("produces topological sort", async () => {
     const engine = new OrchestrationEngine();
+    engine.registerAgent({ name: "x", skills: [] });
+    engine.registerAgent({ name: "y", skills: [] });
+    engine.registerAgent({ name: "z", skills: [] });
     engine.defineWorkflow("wf", {
       nodes: [{ id: "a", agent: "x" }, { id: "b", agent: "y" }, { id: "c", agent: "z" }],
       edges: [{ from: "a", to: "b" }, { from: "a", to: "c" }, { from: "b", to: "c" }]
     });
-    const result = engine.executeWorkflow("wf", { query: "test" });
+    const result = await engine.executeWorkflow("wf", { query: "test" }, async (_, prev) => prev);
     assert.equal(result.steps.length, 3);
     assert.equal(result.steps[0], "a");
     assert.equal(result.steps[2], "c");

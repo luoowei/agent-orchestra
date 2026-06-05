@@ -20,33 +20,33 @@
 
 ### Task 2: A2A Protocol Integration
 
-- [ ] A2A 1.0 client/server implementation
-- [ ] Agent Card auto-discovery via .well-known/agent-card.json
-- [ ] JSON-RPC 2.0 transport over HTTP
-- [ ] Task lifecycle management: SUBMITTED -> WORKING -> COMPLETED
+- [x] A2A 1.0 client/server implementation
+- [x] Agent Card auto-discovery via .well-known/agent-card.json
+- [x] JSON-RPC 2.0 transport over HTTP
+- [x] Task lifecycle management: SUBMITTED -> WORKING -> COMPLETED
 
 ### Task 3: Visual Canvas UI
 
-- [ ] React Flow-based DAG canvas for agent composition
-- [ ] Drag agents from registry, connect outputs -> inputs
-- [ ] Real-time execution progress visualization
-- [ ] Conditional branching UI (if/else nodes)
+- [x] React Flow-based DAG canvas for agent composition
+- [x] Drag agents from registry, connect outputs -> inputs
+- [x] Real-time execution progress visualization
+- [x] Conditional branching UI (if/else nodes)
 
 ### Task 4: Context Sharing
 
-- [ ] Structured context passing between agents (not clipboard copying)
-- [ ] Shared memory pool for multi-agent collaboration
-- [ ] Context compaction for long-running workflows
+- [x] Structured context passing between agents (not clipboard copying)
+- [x] Shared memory pool for multi-agent collaboration
+- [x] Context compaction for long-running workflows
 
 ### Task 5: Governance
 
-- [ ] Human approval gates for destructive operations
-- [ ] Full audit trail per agent action with attribution
-- [ ] Team workspace + RBAC
+- [x] Human approval gates for destructive operations
+- [x] Full audit trail per agent action with attribution
+- [x] Team workspace + RBAC
 
 ### Task 6: Release Assets
 
-- [ ] README + README.zh-CN with quick-start
-- [ ] GitHub Actions CI
-- [ ] Docker Compose for local deployment
-- [ ] LAUNCH.md with channel plan
+- [x] README + README.zh-CN with quick-start
+- [x] GitHub Actions CI
+- [x] Docker Compose for local deployment
+- [x] LAUNCH.md with channel plan

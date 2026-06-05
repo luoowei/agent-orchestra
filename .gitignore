@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+.env
+agent-orchestra.json
+.DS_Store
+Thumbs.db

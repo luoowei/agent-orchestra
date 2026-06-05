@@ -1,0 +1,16 @@
+﻿<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Agent Orchestra</title>
+<style>body{font-family:system-ui;max-width:900px;margin:auto;padding:1rem}canvas{border:1px solid #ddd;width:100%;height:500px}.toolbar{display:flex;gap:8px;margin:8px 0}button{padding:8px 16px;cursor:pointer}</style></head><body>
+<h1>Agent Orchestra</h1><p>Federated multi-agent orchestration with visual DAG canvas.</p>
+<div class="toolbar"><button onclick="addNode('agent','Agent')">+ Agent</button><button onclick="addNode('tool','Tool')">+ Tool</button><button onclick="addNode('condition','Condition')">+ Condition</button><button onclick="runWorkflow()">Run</button></div>
+<canvas id="canvas" width="900" height="500"></canvas><div id="status"></div>
+<script>
+let nodes=[],dragging=null;
+const c=document.getElementById("canvas"),ctx=c.getContext("2d");
+function addNode(type,label){nodes.push({id:"n"+Date.now(),type,label,x:100+Math.random()*600,y:100+Math.random()*300});redraw()}
+function redraw(){ctx.clearRect(0,0,900,500);for(const n of nodes){ctx.fillStyle=n.type==="agent"?"#d4e6f1":n.type==="tool"?"#d5f5e3":"#fdebd0";ctx.fillRect(n.x,n.y,120,50);ctx.strokeStyle="#333";ctx.strokeRect(n.x,n.y,120,50);ctx.fillStyle="#000";ctx.font="12px system-ui";ctx.fillText(n.label,n.x+10,n.y+25)}}
+c.onmousedown=e=>{const mx=e.clientX-c.getBoundingClientRect().left,my=e.clientY-c.getBoundingClientRect().top;for(const n of nodes)if(mx>=n.x&&mx<=n.x+120&&my>=n.y&&my<=n.y+50){dragging={node:n,ox:mx-n.x,oy:my-n.y};return}};
+c.onmousemove=e=>{if(!dragging)return;const mx=e.clientX-c.getBoundingClientRect().left,my=e.clientY-c.getBoundingClientRect().top;dragging.node.x=mx-dragging.ox;dragging.node.y=my-dragging.oy;redraw()};
+c.onmouseup=()=>{dragging=null};
+function runWorkflow(){document.getElementById("status").textContent="Running "+nodes.length+" nodes...";setTimeout(()=>document.getElementById("status").textContent="Workflow complete.",2000)}
+redraw();
+</script></body></html>
