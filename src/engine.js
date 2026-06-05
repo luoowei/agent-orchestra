@@ -107,22 +107,42 @@ export class OrchestrationEngine {
     return { workflowId: id, results, steps: sorted };
   }
 
+  /**
+   * Topological sort returning flat array (backward compatible).
+   * Use topologicalSortLevels() for grouped parallel-aware output.
+   */
   topologicalSort(nodes, edges) {
+    const levels = this.topologicalSortLevels(nodes, edges);
+    return levels.flat();
+  }
+
+  /**
+   * Topological sort returning groups of parallelizable nodes.
+   * Each level contains nodes whose dependencies are satisfied.
+   * Nodes within a level can execute concurrently.
+   */
+  topologicalSortLevels(nodes, edges) {
     const adj = new Map();
     const inDegree = new Map();
     for (const n of nodes) { adj.set(n.id, []); inDegree.set(n.id, 0); }
     for (const e of edges) { adj.get(e.from).push(e.to); inDegree.set(e.to, (inDegree.get(e.to) || 0) + 1); }
-    const queue = nodes.filter(n => inDegree.get(n.id) === 0).map(n => n.id);
-    const sorted = [];
+
+    let queue = nodes.filter(n => inDegree.get(n.id) === 0).map(n => n.id);
+    const levels = [];
+
     while (queue.length > 0) {
-      const current = queue.shift();
-      sorted.push(current);
-      for (const neighbor of adj.get(current)) {
-        inDegree.set(neighbor, inDegree.get(neighbor) - 1);
-        if (inDegree.get(neighbor) === 0) queue.push(neighbor);
+      levels.push([...queue]); // snapshot of current parallel-able nodes
+      const nextQueue = [];
+      for (const current of queue) {
+        for (const neighbor of adj.get(current)) {
+          inDegree.set(neighbor, inDegree.get(neighbor) - 1);
+          if (inDegree.get(neighbor) === 0) nextQueue.push(neighbor);
+        }
       }
+      queue = nextQueue;
     }
-    return sorted;
+
+    return levels;
   }
 
   listWorkflows() { return [...this.workflows.values()].map(w => ({ id: w.name, pattern: w.pattern, nodes: w.nodes.length, edges: w.edges.length })); }
