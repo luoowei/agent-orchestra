@@ -1,0 +1,95 @@
+﻿/**
+ * Orchestration Engine — workflow patterns, DAG validation, agent card registry.
+ */
+export class OrchestrationEngine {
+  constructor() {
+    this.agents = new Map(); // agent name -> Agent Card
+    this.workflows = new Map(); // workflow id -> DAG definition
+  }
+
+  registerAgent(agentCard) {
+    if (!agentCard.name) throw new Error("Agent card requires a name");
+    this.agents.set(agentCard.name, {
+      name: agentCard.name,
+      description: agentCard.description || "",
+      skills: agentCard.skills || [],
+      interfaces: agentCard.supported_interfaces || [],
+      registeredAt: new Date().toISOString(),
+    });
+    return this.agents.get(agentCard.name);
+  }
+
+  unregisterAgent(name) { return this.agents.delete(name); }
+
+  discoverAgents(filter = {}) {
+    let results = [...this.agents.values()];
+    if (filter.skill) results = results.filter(a => a.skills.some(s => s.id === filter.skill || s.name === filter.skill));
+    return results;
+  }
+
+  defineWorkflow(id, { name, nodes, edges, pattern = "sequential" }) {
+    this.validateDAG(nodes, edges);
+    this.workflows.set(id, {
+      name: name || id,
+      nodes: nodes.map(n => ({ id: n.id, agent: n.agent, config: n.config || {} })),
+      edges: edges.map(e => ({ from: e.from, to: e.to, condition: e.condition || null })),
+      pattern,
+      createdAt: new Date().toISOString(),
+    });
+    return this.workflows.get(id);
+  }
+
+  validateDAG(nodes, edges) {
+    const nodeIds = new Set(nodes.map(n => n.id));
+    for (const e of edges) {
+      if (!nodeIds.has(e.from)) throw new Error(`Edge references unknown node: ${e.from}`);
+      if (!nodeIds.has(e.to)) throw new Error(`Edge references unknown node: ${e.to}`);
+    }
+    if (this.detectCycle(nodeIds, edges)) throw new Error("Workflow contains a cycle — DAG required");
+  }
+
+  detectCycle(nodeIds, edges) {
+    const adj = new Map();
+    for (const id of nodeIds) adj.set(id, []);
+    for (const e of edges) adj.get(e.from).push(e.to);
+    const visited = new Set(), recStack = new Set();
+    const dfs = (node) => {
+      visited.add(node); recStack.add(node);
+      for (const neighbor of adj.get(node)) {
+        if (!visited.has(neighbor) && dfs(neighbor)) return true;
+        if (recStack.has(neighbor)) return true;
+      }
+      recStack.delete(node);
+      return false;
+    };
+    for (const id of nodeIds) { if (!visited.has(id) && dfs(id)) return true; }
+    return false;
+  }
+
+  executeWorkflow(id, input) {
+    const wf = this.workflows.get(id);
+    if (!wf) throw new Error(`Unknown workflow: ${id}`);
+    const steps = this.topologicalSort(wf.nodes, wf.edges);
+    return { workflowId: id, steps, input };
+  }
+
+  topologicalSort(nodes, edges) {
+    const adj = new Map();
+    const inDegree = new Map();
+    for (const n of nodes) { adj.set(n.id, []); inDegree.set(n.id, 0); }
+    for (const e of edges) { adj.get(e.from).push(e.to); inDegree.set(e.to, (inDegree.get(e.to) || 0) + 1); }
+    const queue = nodes.filter(n => inDegree.get(n.id) === 0).map(n => n.id);
+    const sorted = [];
+    while (queue.length > 0) {
+      const current = queue.shift();
+      sorted.push(current);
+      for (const neighbor of adj.get(current)) {
+        inDegree.set(neighbor, inDegree.get(neighbor) - 1);
+        if (inDegree.get(neighbor) === 0) queue.push(neighbor);
+      }
+    }
+    return sorted;
+  }
+
+  listWorkflows() { return [...this.workflows.values()].map(w => ({ id: w.name, pattern: w.pattern, nodes: w.nodes.length, edges: w.edges.length })); }
+}
